@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>從空白到自主開發夥伴 — Claude Code Configuration System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=Inter:wght@300;400;500;600;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', 'Noto Sans TC', system-ui, sans-serif; }
+    code, pre { font-family: 'JetBrains Mono', monospace; }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .card-problem { border-left: 4px solid #ef4444; }
+    .card-idea { border-left: 4px solid #3b82f6; }
+    .card-impl { border-left: 4px solid #10b981; }
+
+    .flow-arrow {
+      width: 2px; height: 24px;
+      background: linear-gradient(to bottom, #94a3b8, #cbd5e1);
+      margin: 0 auto; position: relative;
+    }
+    .flow-arrow::after {
+      content: ''; position: absolute; bottom: -4px; left: -4px;
+      border-left: 5px solid transparent; border-right: 5px solid transparent;
+      border-top: 6px solid #cbd5e1;
+    }
+
+    pre {
+      background: #0f172a; color: #e2e8f0; border-radius: 8px;
+      padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.6;
+    }
+    pre .cm { color: #475569; font-style: italic; }
+    pre .k { color: #7dd3fc; }
+    pre .s { color: #86efac; }
+    pre .kw { color: #c4b5fd; }
+    pre .n { color: #fbbf24; }
+    pre .hl { color: #f472b6; }
+
+    .arch-box {
+      border: 2px solid #e2e8f0; border-radius: 12px;
+      padding: 12px 16px; text-align: center; font-size: 14px;
+      transition: all 0.2s;
+    }
+    .arch-box:hover {
+      border-color: #6366f1;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+      transform: translateY(-2px);
+    }
+
+    .stat-card { transition: transform 0.2s; }
+    .stat-card:hover { transform: translateY(-4px); }
+
+    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px;
+            border-radius: 9999px; font-size: 12px; font-weight: 500; }
+
+    .toc-link { transition: all 0.15s; }
+    .toc-link:hover { color: #6366f1; }
+
+    .group-header {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 0; margin-bottom: 16px;
+    }
+    .group-header::after {
+      content: ''; flex: 1; height: 1px;
+      background: linear-gradient(to right, #e2e8f0, transparent);
+    }
+
+    @media (max-width: 768px) {
+      pre { font-size: 11px; padding: 12px; }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+  <!-- ==================== HERO ==================== -->
+  <header class="bg-white border-b border-gray-100">
+    <div class="max-w-5xl mx-auto px-6 py-16 md:py-20">
+      <p class="text-sm font-semibold text-indigo-600 tracking-wide uppercase mb-4">Claude Code Configuration System</p>
+      <h1 class="text-4xl md:text-5xl font-black leading-tight mb-4">
+        From Blank Slate to<br><span class="gradient-text">Autonomous Dev Partner</span>
+      </h1>
+      <p class="text-lg text-gray-400 mb-2">從空白到自主開發夥伴</p>
+      <p class="text-lg text-gray-500 leading-relaxed max-w-3xl mb-10">
+        Claude Code is powerful out of the box, but rough around the edges &mdash; it forgets, guesses, skips planning, and runs dangerous commands.
+        This guide shows how a <strong class="text-gray-700">complete configuration system</strong> turns it into a reliable autonomous development partner.
+      </p>
+
+      <!-- Stats -->
+      <div class="grid grid-cols-3 md:grid-cols-6 gap-3">
+        <div class="stat-card bg-gray-50 rounded-xl p-4 text-center border border-gray-100">
+          <div class="text-2xl font-black text-indigo-600">225</div>
+          <div class="text-[11px] text-gray-500 mt-1">Lines of Rules</div>
+        </div>
+        <div class="stat-card bg-gray-50 rounded-xl p-4 text-center border border-gray-100">
+          <div class="text-2xl font-black text-indigo-600">6</div>
+          <div class="text-[11px] text-gray-500 mt-1">Hook Scripts</div>
+        </div>
+        <div class="stat-card bg-gray-50 rounded-xl p-4 text-center border border-gray-100">
+          <div class="text-2xl font-black text-indigo-600">7+11</div>
+          <div class="text-[11px] text-gray-500 mt-1">MCP + Plugins</div>
+        </div>
+        <div class="stat-card bg-gray-50 rounded-xl p-4 text-center border border-gray-100">
+          <div class="text-2xl font-black text-indigo-600">16</div>
+          <div class="text-[11px] text-gray-500 mt-1">Templates</div>
+        </div>
+        <div class="stat-card bg-gray-50 rounded-xl p-4 text-center border border-gray-100">
+          <div class="text-2xl font-black text-indigo-600">12</div>
+          <div class="text-[11px] text-gray-500 mt-1">Slash Commands</div>
+        </div>
+        <div class="stat-card bg-gray-50 rounded-xl p-4 text-center border border-gray-100">
+          <div class="text-2xl font-black text-indigo-600">6</div>
+          <div class="text-[11px] text-gray-500 mt-1">Project Types</div>
+        </div>
+      </div>
+
+      <p class="mt-8 text-xs text-gray-400">
+        Built on Claude Code v2.1+ &middot; Claude Opus 4.6 &middot; Windows 11
+      </p>
+    </div>
+  </header>
+
+  <!-- ==================== NAV ==================== -->
+  <nav class="bg-white border-b border-gray-100 sticky top-0 z-50 shadow-sm">
+    <div class="max-w-5xl mx-auto px-6 py-3 flex gap-6 overflow-x-auto text-sm font-medium text-gray-500">
+      <a href="#vision" class="toc-link whitespace-nowrap">Vision</a>
+      <a href="#architecture" class="toc-link whitespace-nowrap">Architecture</a>
+      <a href="#problems" class="toc-link whitespace-nowrap">10 Problems &times; 10 Solutions</a>
+      <a href="#community" class="toc-link whitespace-nowrap">Community</a>
+      <a href="#realflow" class="toc-link whitespace-nowrap">Session Flow</a>
+      <a href="#filemap" class="toc-link whitespace-nowrap">File Map</a>
+      <a href="#philosophy" class="toc-link whitespace-nowrap">Philosophy</a>
+    </div>
+  </nav>
+
+  <main class="max-w-5xl mx-auto px-6 py-12">
+
+    <!-- ==================== VISION ==================== -->
+    <section id="vision" class="mb-24">
+      <h2 class="text-3xl font-bold mb-2">Vision</h2>
+      <p class="text-gray-400 mb-8">What Claude should become / Claude 應該成為什麼</p>
+      <div class="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
+        <p class="text-lg leading-relaxed mb-8">
+          One-line definition: <strong class="text-indigo-700">From idea to complete, working project &mdash; with minimal human intervention.</strong>
+        </p>
+        <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div class="p-4 rounded-xl bg-indigo-50/50">
+            <h3 class="font-bold mb-2 text-indigo-900">Cross-Session Continuity</h3>
+            <p class="text-sm text-gray-600">Pick up exactly where you left off. Switch machines without losing progress. Files are the memory.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-emerald-50/50">
+            <h3 class="font-bold mb-2 text-emerald-900">Autonomous but Safe</h3>
+            <p class="text-sm text-gray-600">No approval prompts on every step, but hook guardrails block destructive operations automatically.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-amber-50/50">
+            <h3 class="font-bold mb-2 text-amber-900">Plan Before Code</h3>
+            <p class="text-sm text-gray-600">Never starts coding without a plan. Three-layer planning system scales with task complexity.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-purple-50/50">
+            <h3 class="font-bold mb-2 text-purple-900">Self-Evolving</h3>
+            <p class="text-sm text-gray-600">Auto-creates new rules when it spots patterns. Same error 3 times = permanent prevention rule.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ARCHITECTURE ==================== -->
+    <section id="architecture" class="mb-24">
+      <h2 class="text-3xl font-bold mb-2">Architecture</h2>
+      <p class="text-gray-400 mb-8">5-layer stack / 五層堆疊設定架構</p>
+
+      <div class="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 space-y-3">
+        <div class="arch-box bg-purple-50 border-purple-200">
+          <div class="font-bold text-purple-700">Layer 5: Hooks & Automation</div>
+          <div class="text-xs text-purple-500 mt-1">SessionStart / PreToolUse block / PostToolUse typecheck / Stop self-review</div>
+        </div>
+        <div class="text-center text-gray-400 text-xs">Triggers automatically on every operation &mdash; no CLAUDE.md instruction needed</div>
+
+        <div class="arch-box bg-blue-50 border-blue-200">
+          <div class="font-bold text-blue-700">Layer 4: Runtime Settings</div>
+          <div class="text-xs text-blue-500 mt-1">settings.json &mdash; model / permissions / env tuning / plugin management</div>
+        </div>
+        <div class="text-center text-gray-400 text-xs">Controls Claude's capability boundaries and runtime parameters</div>
+
+        <div class="arch-box bg-green-50 border-green-200">
+          <div class="font-bold text-green-700">Layer 3: Templates & Skills</div>
+          <div class="text-xs text-green-500 mt-1">17 doc templates + 6 project type templates + 20+ Skills (loaded on demand)</div>
+        </div>
+        <div class="text-center text-gray-400 text-xs">Standardizes all structured documents, provides domain knowledge on demand</div>
+
+        <div class="arch-box bg-amber-50 border-amber-200">
+          <div class="font-bold text-amber-700">Layer 2: Rules</div>
+          <div class="text-xs text-amber-500 mt-1">Tool routing Decision Matrix / Agent Pipeline / Verification rules</div>
+        </div>
+        <div class="text-center text-gray-400 text-xs">Auto-loaded every session as domain-specific guidance</div>
+
+        <div class="arch-box bg-red-50 border-red-200">
+          <div class="font-bold text-red-700">Layer 1: CLAUDE.md (Master Config)</div>
+          <div class="text-xs text-red-500 mt-1">Mission / Error Escalation / Hard rules / Workflows / Quality requirements</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 10 PROBLEMS ==================== -->
+    <section id="problems" class="mb-24">
+      <h2 class="text-3xl font-bold mb-2">10 Problems &times; 10 Solutions</h2>
+      <p class="text-gray-400 mb-8">Every problem comes from real usage. Understand the pain, see the design thinking, then the actual config.</p>
+
+      <!-- Category overview -->
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-16">
+        <a href="#cat-memory" class="bg-white rounded-xl p-4 border border-gray-100 hover:border-indigo-300 transition text-center">
+          <div class="text-2xl mb-1">🧠</div>
+          <div class="text-xs font-bold text-gray-700">Memory &<br>Continuity</div>
+          <div class="text-[10px] text-gray-400 mt-1">P1 &middot; P8 &middot; P9</div>
+        </a>
+        <a href="#cat-quality" class="bg-white rounded-xl p-4 border border-gray-100 hover:border-indigo-300 transition text-center">
+          <div class="text-2xl mb-1">✅</div>
+          <div class="text-xs font-bold text-gray-700">Quality &<br>Verification</div>
+          <div class="text-[10px] text-gray-400 mt-1">P2 &middot; P3</div>
+        </a>
+        <a href="#cat-safety" class="bg-white rounded-xl p-4 border border-gray-100 hover:border-indigo-300 transition text-center">
+          <div class="text-2xl mb-1">🛡</div>
+          <div class="text-xs font-bold text-gray-700">Safety &<br>Autonomy</div>
+          <div class="text-[10px] text-gray-400 mt-1">P5 &middot; P7</div>
+        </a>
+        <a href="#cat-knowledge" class="bg-white rounded-xl p-4 border border-gray-100 hover:border-indigo-300 transition text-center">
+          <div class="text-2xl mb-1">🔧</div>
+          <div class="text-xs font-bold text-gray-700">Tools &<br>Awareness</div>
+          <div class="text-[10px] text-gray-400 mt-1">P4 &middot; P6</div>
+        </a>
+        <a href="#cat-scale" class="bg-white rounded-xl p-4 border border-gray-100 hover:border-indigo-300 transition text-center">
+          <div class="text-2xl mb-1">⚡</div>
+          <div class="text-xs font-bold text-gray-700">Complex<br>Tasks</div>
+          <div class="text-[10px] text-gray-400 mt-1">P10</div>
+        </a>
+      </div>
+
+      <!-- ===== CATEGORY A: Memory & Continuity ===== -->
+      <div class="group-header" id="cat-memory">
+        <span class="text-sm font-bold text-indigo-700 whitespace-nowrap">A. Memory & Continuity</span>
+      </div>
+
+      <!-- P1 -->
+      <article class="mb-16" id="p1">
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+          <span class="pill bg-red-100 text-red-700">P1</span>
+          Loses memory between sessions
+          <span class="text-sm font-normal text-gray-400">對話結束就失憶</span>
+        </h3>
+        <div class="card-problem bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-red-700 text-sm mb-2">Problem</p>
+          <p>Claude's memory only exists within one conversation. Close the window, switch machines, or trigger context compaction &mdash; it forgets where it was. Multi-day projects? Day 2 starts from scratch.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-idea bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-blue-700 text-sm mb-2">Design</p>
+          <p>Since memory is unreliable, <strong>write all state to files</strong>. Each project gets a handoff doc (HANDOFF.md) recording what was done and what's next. ACTIVE_SESSION lock prevents concurrent edits. On compaction, force re-read of key files. <strong>Every 5 edits during long sessions, re-check progress against the plan.</strong></p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-impl bg-white rounded-lg p-5 shadow-sm">
+          <p class="font-medium text-emerald-700 text-sm mb-3">Implementation</p>
+          <p class="text-sm text-gray-600 mb-2"><strong>CLAUDE.md</strong> &mdash; Context Maintenance (top of file):</p>
+          <pre><span class="cm">## ⚠ Context Maintenance</span>
+<span class="cm">If you just went through context compaction, IMMEDIATELY:</span>
+1. Re-read the active Change Plan — check Status and TODO
+2. Re-read HANDOFF.md — what was done, what's next
+3. Re-read blueprint.md Status — current phase and progress
+4. Verify ACTIVE_SESSION exists
+
+<span class="cm">### During long sessions:</span>
+<span class="hl">- Every 5 Edit/Write/Bash calls: re-read the TODO list</span>
+<span class="hl">- When switching to a new TODO: re-read the full Change Plan</span></pre>
+
+          <p class="text-sm text-gray-600 mb-2 mt-4"><strong>settings.json</strong> &mdash; PreCompact + SessionStart hooks:</p>
+          <pre><span class="s">"PreCompact"</span>: [{ <span class="s">"type"</span>: <span class="s">"command"</span>,
+  <span class="s">"command"</span>: <span class="s">"echo 'Context compacting — re-read key files after.'"</span> }]
+
+<span class="s">"SessionStart"</span>: [{ <span class="s">"type"</span>: <span class="s">"command"</span>,
+  <span class="s">"command"</span>: <span class="s">"bash ~/.claude/hooks/session-start.sh"</span> }]</pre>
+        </div>
+      </article>
+
+      <!-- P8 -->
+      <article class="mb-16" id="p8">
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+          <span class="pill bg-red-100 text-red-700">P8</span>
+          Context degrades in long conversations
+          <span class="text-sm font-normal text-gray-400">長對話後上下文混亂</span>
+        </h3>
+        <div class="card-problem bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-red-700 text-sm mb-2">Problem</p>
+          <p>Claude has a context window limit. Long conversations trigger automatic compaction. After compaction, it may forget the plan, lose your preferences, or redo completed steps.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-idea bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-blue-700 text-sm mb-2">Design</p>
+          <p>Three-pronged approach: raise compaction threshold to <strong>85%</strong> for longer working time; max thinking tokens at 128K for deeper reasoning; all important state lives in files, not memory.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-impl bg-white rounded-lg p-5 shadow-sm">
+          <p class="font-medium text-emerald-700 text-sm mb-3">Implementation</p>
+          <pre><span class="cm">// settings.json — environment variable tuning</span>
+{
+  <span class="s">"env"</span>: {
+    <span class="s">"CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"</span>: <span class="s">"85"</span>,  <span class="cm">// default ~70% → 85%</span>
+    <span class="s">"MAX_THINKING_TOKENS"</span>: <span class="s">"128000"</span>,          <span class="cm">// maximum reasoning space</span>
+    <span class="s">"CLAUDE_CODE_EFFORT_LEVEL"</span>: <span class="s">"high"</span>,       <span class="cm">// more thorough, less lazy</span>
+    <span class="s">"BASH_MAX_TIMEOUT_MS"</span>: <span class="s">"600000"</span>           <span class="cm">// max 10 min per command</span>
+  },
+  <span class="s">"model"</span>: <span class="s">"claude-opus-4-6"</span>,
+  <span class="s">"alwaysThinkingEnabled"</span>: <span class="kw">true</span>
+}</pre>
+        </div>
+      </article>
+
+      <!-- P9 -->
+      <article class="mb-16" id="p9">
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+          <span class="pill bg-red-100 text-red-700">P9</span>
+          Repeats the same mistakes
+          <span class="text-sm font-normal text-gray-400">同樣的錯重複犯</span>
+        </h3>
+        <div class="card-problem bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-red-700 text-sm mb-2">Problem</p>
+          <p>Last week Claude forgot to activate the Python venv &mdash; 30 minutes wasted debugging. This week the same thing happened again. No cross-session error memory.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-idea bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-blue-700 text-sm mb-2">Design</p>
+          <p>Build an <strong>error knowledge base</strong>. Each error log includes not just "how to fix" but a complete <strong>Working Solution</strong> explaining why the fix works. When the same error type appears 3+ times, <strong>auto-extract a permanent rule</strong> into CLAUDE.md. The system self-evolves.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-impl bg-white rounded-lg p-5 shadow-sm">
+          <p class="font-medium text-emerald-700 text-sm mb-3">Implementation</p>
+          <p class="text-sm text-gray-600 mb-2"><strong>Error Log template</strong> (with Working Solution):</p>
+          <pre><span class="k"># [Error Type] — Short Description</span>
+
+<span class="k">## Environment</span>
+- Runtime: Python 3.11
+- Relevant config: ZKLoRA venv not activated
+
+<span class="k">## Error</span>
+ModuleNotFoundError: No module named 'onnxruntime'
+
+<span class="k">## Fix Applied</span>
+Activate venv first: <span class="s">`./venv/Scripts/activate`</span>
+
+<span class="k">## Working Solution</span>
+<span class="hl">Complete, verified solution — not just the diff.</span>
+<span class="hl">Include: what was changed, why it works, prerequisites.</span></pre>
+
+          <p class="text-sm text-gray-600 mb-2 mt-4"><strong>Pattern Extraction</strong> (auto-evolving rules):</p>
+          <pre><span class="cm">// CLAUDE.md rule:</span>
+<span class="kw">Pattern extraction</span>:
+When the <span class="hl">same error type appears 3+ times</span> in .claude/errors/,
+extract the common pattern and write a <span class="hl">permanent prevention rule</span>
+into the project's CLAUDE.md or the relevant module's README.
+
+<span class="cm">→ 1st time: log error</span>
+<span class="cm">→ 2nd time: log + reference previous fix</span>
+<span class="cm">→ 3rd time: auto-extract as permanent rule — never happens again</span></pre>
+        </div>
+      </article>
+
+      <!-- ===== CATEGORY B: Quality & Verification ===== -->
+      <div class="group-header" id="cat-quality">
+        <span class="text-sm font-bold text-emerald-700 whitespace-nowrap">B. Quality & Verification</span>
+      </div>
+
+      <!-- P2 -->
+      <article class="mb-16" id="p2">
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+          <span class="pill bg-red-100 text-red-700">P2</span>
+          Says "should work" without verifying
+          <span class="text-sm font-normal text-gray-400">說「應該可以了」但沒有驗證</span>
+        </h3>
+        <div class="card-problem bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-red-700 text-sm mb-2">Problem</p>
+          <p>Claude writes code and says "should be good now" or "I've fixed it" &mdash; but never actually ran it. You trust it, deploy, and discover it's broken.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-idea bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-blue-700 text-sm mb-2">Design</p>
+          <p>Three lines of defense: (1) CLAUDE.md states <strong>"should work" is never acceptable</strong>; (2) PostToolUse hook auto-runs type checking after every TypeScript edit; (3) <strong>Stop hook</strong> makes Claude self-review with 8 checks after every response.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-impl bg-white rounded-lg p-5 shadow-sm">
+          <p class="font-medium text-emerald-700 text-sm mb-3">Implementation</p>
+          <p class="text-sm text-gray-600 mb-2"><strong>CLAUDE.md</strong> &mdash; Outcome-Driven Development:</p>
+          <pre>1. <span class="kw">Outcome</span>    — What should the result look like?
+2. <span class="kw">Verify</span>     — How to confirm it's correct?
+3. <span class="kw">Test</span>       — Design tests first (test-first)
+4. <span class="kw">Implement</span>  — Write the code
+5. <span class="kw">Loop</span>       — Run tests until all pass</pre>
+
+          <p class="text-sm text-gray-600 mb-2 mt-4"><strong>Stop hook</strong> &mdash; self-review after every response:</p>
+          <pre><span class="s">"Stop"</span>: [{
+  <span class="s">"type"</span>: <span class="s">"prompt"</span>,
+  <span class="s">"prompt"</span>: <span class="s">"Review your LAST response:
+    1. Did you verify before claiming something works?
+    2. Did you read relevant files before responding?
+    3. Are factual claims verified and up-to-date?
+    ...8 checks total...
+    Respond: {ok: true} or {ok: false, reason: '...'}"</span>
+}]
+<span class="cm">// ok: false → Claude auto-corrects</span></pre>
+        </div>
+      </article>
+
+      <!-- P3 -->
+      <article class="mb-16" id="p3">
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+          <span class="pill bg-red-100 text-red-700">P3</span>
+          Starts coding without a plan
+          <span class="text-sm font-normal text-gray-400">直接開工不計劃</span>
+        </h3>
+        <div class="card-problem bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-red-700 text-sm mb-2">Problem</p>
+          <p>"Add an auth system" &mdash; Claude immediately starts writing code. Halfway through it realizes the architecture is wrong, needs 10 files changed, has to pick a database. But it's already written a pile of unusable code.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-idea bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-blue-700 text-sm mb-2">Design</p>
+          <p><strong>Three-layer planning system</strong> with automatic granularity. New project → Blueprint. Multi-file change → Change Plan. Major tech choice → ADR. Clear trigger conditions so Claude knows when to plan.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-impl bg-white rounded-lg p-5 shadow-sm">
+          <p class="font-medium text-emerald-700 text-sm mb-3">Implementation</p>
+          <div class="bg-gray-50 rounded-lg p-4 mb-4">
+            <p class="text-sm font-bold mb-3">Three-Layer Planning &mdash; granularity scales with complexity</p>
+            <div class="flex items-center gap-3 text-sm flex-wrap">
+              <div class="text-center">
+                <span class="pill bg-indigo-100 text-indigo-700 px-4 py-1.5">Blueprint</span>
+                <p class="text-[10px] text-gray-400 mt-1">Entire project</p>
+              </div>
+              <span class="text-gray-400 text-lg">&rarr;</span>
+              <div class="text-center">
+                <span class="pill bg-blue-100 text-blue-700 px-4 py-1.5">Change Plan</span>
+                <p class="text-[10px] text-gray-400 mt-1">Single task</p>
+              </div>
+              <span class="text-gray-400 text-lg">&rarr;</span>
+              <div class="text-center">
+                <span class="pill bg-teal-100 text-teal-700 px-4 py-1.5">ADR</span>
+                <p class="text-[10px] text-gray-400 mt-1">Single decision</p>
+              </div>
+            </div>
+          </div>
+          <pre><span class="cm">## Trigger conditions (CLAUDE.md)</span>
+
+<span class="kw">Blueprint</span> (new project)
+  <span class="k">Trigger</span>: "Build me a [project]" / "Create a [system]"
+  <span class="k">Skip</span>:    Adding features to existing project
+
+<span class="kw">Change Plan</span> (multi-file changes)
+  <span class="k">Trigger</span>: Modifying 3+ files / refactoring / new feature
+  <span class="k">Skip</span>:    Single bug fix, typo, config tweak
+
+<span class="kw">ADR</span> (architecture decision)
+  <span class="k">Trigger</span>: Choosing between alternatives / DB schema / auth design</pre>
+        </div>
+      </article>
+
+      <!-- ===== CATEGORY C: Safety & Autonomy ===== -->
+      <div class="group-header" id="cat-safety">
+        <span class="text-sm font-bold text-red-700 whitespace-nowrap">C. Safety & Autonomy</span>
+      </div>
+
+      <!-- P5 -->
+      <article class="mb-16" id="p5">
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+          <span class="pill bg-red-100 text-red-700">P5</span>
+          May run destructive commands
+          <span class="text-sm font-normal text-gray-400">可能執行破壞性指令</span>
+        </h3>
+        <div class="card-problem bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-red-700 text-sm mb-2">Problem</p>
+          <p>To enable autonomous work, you enable <code class="bg-gray-100 px-1 rounded text-sm">bypassPermissions</code>. But now Claude can run <code class="bg-gray-100 px-1 rounded text-sm">rm -rf</code>, <code class="bg-gray-100 px-1 rounded text-sm">git push --force main</code>, <code class="bg-gray-100 px-1 rounded text-sm">DROP TABLE</code> without confirmation. One hallucination could destroy the project.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-idea bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-blue-700 text-sm mb-2">Design</p>
+          <p>Use a <strong>PreToolUse hook</strong> as the last line of defense. Before any Bash command executes, the script scans for dangerous patterns. Match found = blocked. Even if Claude hallucinates, it can't cause harm.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-impl bg-white rounded-lg p-5 shadow-sm">
+          <p class="font-medium text-emerald-700 text-sm mb-3">Implementation</p>
+          <p class="text-sm text-gray-600 mb-2"><strong>block-dangerous.js</strong> &mdash; PreToolUse hook:</p>
+          <pre><span class="cm">// Scans Bash commands before execution</span>
+<span class="kw">const</span> cmd = input.tool_input?.command;
+
+<span class="hl">// Block: rm -r</span> (recursive delete)
+<span class="kw">if</span> (/\brm\s/.test(cmd) && /--recursive|-[rR]/.test(cmd)) &rarr; <span class="hl">BLOCKED</span>
+
+<span class="hl">// Block: git push --force main</span>
+<span class="kw">if</span> (/git\s+push/.test(cmd) && /(--force|-f)/.test(cmd)
+    && /(main|master)/.test(cmd)) &rarr; <span class="hl">BLOCKED</span>
+
+<span class="hl">// Block: git reset --hard</span>
+<span class="kw">if</span> (/git\s+reset\s+--hard/.test(cmd)) &rarr; <span class="hl">BLOCKED</span>
+
+<span class="hl">// Block: DROP TABLE / DROP DATABASE</span>
+<span class="kw">if</span> (/DROP\s+(TABLE|DATABASE)/i.test(cmd)) &rarr; <span class="hl">BLOCKED</span>
+
+<span class="hl">// Block: git clean -f</span>
+<span class="kw">if</span> (/git\s+clean/.test(cmd) && /--force|-f/.test(cmd)) &rarr; <span class="hl">BLOCKED</span></pre>
+          <p class="text-xs text-gray-400 mt-2">When blocked, Claude receives an error and automatically switches to a safer method.</p>
+        </div>
+      </article>
+
+      <!-- P7 -->
+      <article class="mb-16" id="p7">
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+          <span class="pill bg-red-100 text-red-700">P7</span>
+          Stops to ask permission on every step
+          <span class="text-sm font-normal text-gray-400">每步都停下來問你確認</span>
+        </h3>
+        <div class="card-problem bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-red-700 text-sm mb-2">Problem</p>
+          <p>In default mode, every Bash command triggers a permission prompt. A task with 50 steps = 50 "Allow" clicks. Autonomous development is impossible.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-idea bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-blue-700 text-sm mb-2">Design</p>
+          <p>Enable <strong>bypassPermissions</strong> but pair it with hook guardrails (P5). CLAUDE.md defines "<strong>align first, then autonomous</strong>" &mdash; discuss during planning, then execute at full speed. On errors, follow the <strong>Error Escalation Protocol</strong>.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-impl bg-white rounded-lg p-5 shadow-sm">
+          <p class="font-medium text-emerald-700 text-sm mb-3">Implementation</p>
+          <pre><span class="cm">// settings.json</span>
+{
+  <span class="s">"permissions"</span>: {
+    <span class="s">"defaultMode"</span>: <span class="s">"bypassPermissions"</span>
+  },
+  <span class="s">"skipDangerousModePermissionPrompt"</span>: <span class="kw">true</span>
+}</pre>
+
+          <p class="text-sm text-gray-600 mb-2 mt-4"><strong>Error Escalation Protocol</strong> (3-stage escalation on failure):</p>
+          <pre><span class="kw">Attempt 1</span> — Local fix: only change the code that errored
+         &darr; Same spot errors again
+<span class="kw">Attempt 2</span> — Switch approach: git stash &rarr; record wrong assumption
+         &rarr; Try a <span class="hl">completely different method</span> (different library/algorithm)
+         &darr; Still fails
+<span class="kw">Attempt 3</span> — Hard stop: stop modifying code &rarr; report to user:
+         (1) The 2 approaches tried
+         (2) Assumptions that may be wrong
+         (3) Diagnostic commands user can run</pre>
+        </div>
+      </article>
+
+      <!-- ===== CATEGORY D: Tools & Project Awareness ===== -->
+      <div class="group-header" id="cat-knowledge">
+        <span class="text-sm font-bold text-amber-700 whitespace-nowrap">D. Tools & Project Awareness</span>
+      </div>
+
+      <!-- P4 -->
+      <article class="mb-16" id="p4">
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+          <span class="pill bg-red-100 text-red-700">P4</span>
+          Only uses built-in tools, ignores better options
+          <span class="text-sm font-normal text-gray-400">只用內建工具，忽略更好的選擇</span>
+        </h3>
+        <div class="card-problem bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-red-700 text-sm mb-2">Problem</p>
+          <p>Claude knows Read, Write, Bash &mdash; but doesn't know you have Puppeteer for screenshots, context7 for up-to-date API docs, Playwright for E2E testing. It uses clunky workarounds for things a tool can do in 3 seconds.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-idea bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-blue-700 text-sm mb-2">Design</p>
+          <p>"<strong>Capability-first</strong>" philosophy: not "what tools do I have?" but "what capability does this task need?" A <strong>Decision Matrix</strong> routes tasks to optimal tools &mdash; each task maps to a first choice and a fallback.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-impl bg-white rounded-lg p-5 shadow-sm">
+          <p class="font-medium text-emerald-700 text-sm mb-3">Implementation</p>
+          <p class="text-sm text-gray-600 mb-2"><strong>mcp-tools.md</strong> &mdash; Decision Matrix (~30 lines total):</p>
+          <pre><span class="cm">| Task               | First choice            | Fallback             |</span>
+<span class="cm">|-------------------|------------------------|---------------------|</span>
+| Check library API  | context7 query-docs    | WebFetch official docs|
+| Web search         | tavily_search          | WebSearch            |
+| Deep research      | tavily_research        | researcher agent     |
+| Visual verification| puppeteer screenshot   | Ask user             |
+| Browser testing    | playwright             | puppeteer            |
+| Complex reasoning  | sequential-thinking    | architect agent      |
+| UI design          | Stitch                 | Manual HTML/CSS      |
+| Image generation   | Replicate <span class="hl">(confirm cost)</span> | Placeholder          |</pre>
+        </div>
+      </article>
+
+      <!-- P6 -->
+      <article class="mb-16" id="p6">
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+          <span class="pill bg-red-100 text-red-700">P6</span>
+          Doesn't understand your project
+          <span class="text-sm font-normal text-gray-400">不了解你的專案</span>
+        </h3>
+        <div class="card-problem bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-red-700 text-sm mb-2">Problem</p>
+          <p>Your Next.js project uses Supabase, deploys on Vercel. Claude doesn't know your deploy commands, doesn't know your schema column names. It guesses wrong field names and broken deploy steps.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-idea bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-blue-700 text-sm mb-2">Design</p>
+          <p>Each project gets a standardized <strong>.claude/ config directory</strong>. 6 project type templates (Next.js, Game, Python ML, Vanilla HTML, LaTeX, Rapid Build) auto-apply. Plus a <strong>Naming Rule</strong>: before using any existing name, Grep first &mdash; never guess.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-impl bg-white rounded-lg p-5 shadow-sm">
+          <p class="font-medium text-emerald-700 text-sm mb-3">Implementation</p>
+          <p class="text-sm text-gray-600 mb-2">Required project directory structure:</p>
+          <pre><span class="k">project-root/</span>
+&boxur;&boxh;&boxh; <span class="k">.claude/</span>
+    &boxvr;&boxh;&boxh; CLAUDE.md        <span class="cm">&larr; project rules (stack, conventions, gotchas)</span>
+    &boxvr;&boxh;&boxh; blueprint.md     <span class="cm">&larr; project blueprint</span>
+    &boxvr;&boxh;&boxh; HANDOFF.md       <span class="cm">&larr; cross-session handoff</span>
+    &boxvr;&boxh;&boxh; ACTIVE_SESSION   <span class="cm">&larr; session lock</span>
+    &boxvr;&boxh;&boxh; changes/         <span class="cm">&larr; change plans</span>
+    &boxvr;&boxh;&boxh; decisions/       <span class="cm">&larr; architecture decision records</span>
+    &boxur;&boxh;&boxh; errors/          <span class="cm">&larr; error logs</span></pre>
+
+          <p class="text-sm text-gray-600 mb-2 mt-4">6 project type templates + Naming Rule:</p>
+          <pre><span class="cm">// templates/ project templates:</span>
+nextjs/      <span class="cm">&rarr; Next.js 15 + Supabase + App Router</span>
+game/        <span class="cm">&rarr; Phaser/Canvas + Entity-Component</span>
+python-ml/   <span class="cm">&rarr; Python 3.11 + venv + experiment tracking</span>
+vanilla-web/ <span class="cm">&rarr; HTML + CSS + JS, no build step</span>
+latex/       <span class="cm">&rarr; xelatex + ctex for Chinese documents</span>
+rapid-build/ <span class="cm">&rarr; Rapid prototype: don't ask, just build</span>
+
+<span class="cm">// Naming Rule (CLAUDE.md):</span>
+<span class="hl">When referencing existing names (DB columns, API fields, variables):</span>
+<span class="hl">Grep for the name first. Read schema files. Never assume.</span></pre>
+        </div>
+      </article>
+
+      <!-- ===== CATEGORY E: Complex Tasks ===== -->
+      <div class="group-header" id="cat-scale">
+        <span class="text-sm font-bold text-purple-700 whitespace-nowrap">E. Complex Tasks at Scale</span>
+      </div>
+
+      <!-- P10 -->
+      <article class="mb-8" id="p10">
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+          <span class="pill bg-red-100 text-red-700">P10</span>
+          Overwhelmed by complex tasks
+          <span class="text-sm font-normal text-gray-400">複雜任務手忙腳亂</span>
+        </h3>
+        <div class="card-problem bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-red-700 text-sm mb-2">Problem</p>
+          <p>"Build a complete e-commerce site" &mdash; needs architecture design, frontend, backend, testing, code review, deployment, documentation. One Claude doing everything at once = inconsistent quality.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-idea bg-white rounded-lg p-5 shadow-sm mb-2">
+          <p class="font-medium text-blue-700 text-sm mb-2">Design</p>
+          <p>An <strong>8-step Agent Pipeline</strong>: split work across specialized sub-agents. Parallelize where possible. Sub-agent results are not blindly trusted &mdash; the main agent verifies before executing.</p>
+        </div>
+        <div class="flow-arrow"></div>
+        <div class="card-impl bg-white rounded-lg p-5 shadow-sm">
+          <p class="font-medium text-emerald-700 text-sm mb-3">Implementation</p>
+          <div class="bg-gray-50 rounded-lg p-4 mb-4">
+            <p class="text-sm font-bold mb-3">Agent Pipeline</p>
+            <div class="flex items-center gap-1.5 text-xs flex-wrap">
+              <span class="pill bg-purple-100 text-purple-700">researcher</span>
+              <span class="text-gray-300">&rarr;</span>
+              <span class="pill bg-blue-100 text-blue-700">architect</span>
+              <span class="text-gray-300">&rarr;</span>
+              <span class="pill bg-green-100 text-green-700">implement</span>
+              <span class="text-gray-300">&rarr;</span>
+              <span class="pill bg-amber-100 text-amber-700">tester</span>
+              <span class="text-gray-300">&rarr;</span>
+              <span class="pill bg-orange-100 text-orange-700">reviewer</span>
+              <span class="text-gray-300">&rarr;</span>
+              <span class="pill bg-red-100 text-red-700">bug-fixer &circlearrowleft;</span>
+              <span class="text-gray-300">&rarr;</span>
+              <span class="pill bg-indigo-100 text-indigo-700">deployer</span>
+              <span class="text-gray-300">&rarr;</span>
+              <span class="pill bg-teal-100 text-teal-700">doc-writer</span>
+            </div>
+          </div>
+          <pre><span class="cm">// CLAUDE.md — Agent Result Verification</span>
+<span class="cm">// Before acting on sub-agent results, the main agent must:</span>
+1. <span class="kw">Check coherence</span> — look for internal contradictions
+2. <span class="kw">Spot-check</span> — read 1-2 cited file:line references
+3. <span class="kw">Destructive suggestions</span> — always verify before executing
+4. <span class="kw">If wrong</span> — investigate yourself or re-dispatch agent</pre>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== COMMUNITY ==================== -->
+    <section id="community" class="mb-24">
+      <h2 class="text-3xl font-bold mb-2">Community & Inspiration</h2>
+      <p class="text-gray-400 mb-8">Notable approaches from the international Claude Code community that influenced our system</p>
+
+      <div class="grid md:grid-cols-2 gap-5 mb-10">
+
+        <!-- BMAD -->
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <div class="flex items-center gap-3 mb-3">
+            <span class="pill bg-purple-100 text-purple-700 text-xs">SDLC</span>
+            <h3 class="font-bold">BMAD-METHOD</h3>
+          </div>
+          <p class="text-sm text-gray-500 mb-3">by bmad-code-org &middot; V6 &middot; 27 agent personas</p>
+          <p class="text-sm text-gray-600 mb-3">Treats AI as a full development team with distinct roles &mdash; Product Manager, Architect, Developer, QA. Each persona has its own system prompt, responsibilities, and checklists. The entire SDLC from Product Brief to deployment is structured as a workflow.</p>
+          <p class="text-xs text-gray-400"><strong>Key insight:</strong> Persona-based agents with checklist-driven handoffs. Structure the <em>process</em>, not just the prompt.</p>
+        </div>
+
+        <!-- Ralph -->
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <div class="flex items-center gap-3 mb-3">
+            <span class="pill bg-amber-100 text-amber-700 text-xs">Autonomous Loop</span>
+            <h3 class="font-bold">Ralph Wiggum Technique</h3>
+          </div>
+          <p class="text-sm text-gray-500 mb-3">by Geoffrey Huntley &middot; official plugin &middot; awesomeclaude.ai</p>
+          <p class="text-sm text-gray-600 mb-3">An autonomous iteration pattern: <code class="bg-gray-100 px-1 rounded text-xs">while :; do cat PROMPT.md | claude ; done</code>. Claude attempts a task, tries to exit, the Stop hook blocks it and re-feeds the prompt. Each iteration sees previous changes via the filesystem. Failures become data.</p>
+          <p class="text-xs text-gray-400"><strong>Key insight:</strong> Define success criteria upfront, let the agent iterate. The skill shifts from "directing each step" to "writing prompts that converge."</p>
+        </div>
+
+        <!-- Maturity Levels -->
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <div class="flex items-center gap-3 mb-3">
+            <span class="pill bg-blue-100 text-blue-700 text-xs">CLAUDE.md</span>
+            <h3 class="font-bold">4-Level Maturity Model</h3>
+          </div>
+          <p class="text-sm text-gray-500 mb-3">DEV Community &middot; cleverhoods</p>
+          <p class="text-sm text-gray-600 mb-3"><strong>L1 Basic</strong> (stack description) &rarr; <strong>L2 Scoped</strong> (MUST/MUST NOT rules) &rarr; <strong>L3 Structured</strong> (multi-file @imports) &rarr; <strong>L4 Abstracted</strong> (path-scoped rules, only load relevant context). A clear progression of CLAUDE.md sophistication.</p>
+          <p class="text-xs text-gray-400"><strong>Key insight:</strong> Path-scoped rules (<code class="bg-gray-100 px-1 rounded text-xs">paths: src/api/</code>) prevent token waste by loading only relevant context.</p>
+        </div>
+
+        <!-- Builder.io -->
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <div class="flex items-center gap-3 mb-3">
+            <span class="pill bg-emerald-100 text-emerald-700 text-xs">Best Practices</span>
+            <h3 class="font-bold">50 Tips &amp; Hooks Philosophy</h3>
+          </div>
+          <p class="text-sm text-gray-500 mb-3">Builder.io &middot; widely cited</p>
+          <p class="text-sm text-gray-600 mb-3">"CLAUDE.md is advisory &mdash; Claude follows it ~80% of the time. Hooks are deterministic, 100%. If something <em>must</em> happen every time (formatting, linting, security), make it a hook. If it's guidance Claude should consider, CLAUDE.md is fine."</p>
+          <p class="text-xs text-gray-400"><strong>Key insight:</strong> Advisory rules (CLAUDE.md) vs. enforced rules (hooks) serve different purposes. Use the right tool for the right level of compliance.</p>
+        </div>
+      </div>
+
+      <!-- What we built on top -->
+      <div class="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-2xl p-8 border border-indigo-100">
+        <h3 class="font-bold text-lg mb-4 text-indigo-900">What Our System Adds</h3>
+        <p class="text-sm text-gray-600 mb-4">We studied these approaches and built a unified system that combines their strengths while addressing gaps none of them individually solve:</p>
+        <div class="grid md:grid-cols-3 gap-4 text-sm">
+          <div>
+            <p class="font-semibold text-indigo-800 mb-1">Cross-Session State</p>
+            <p class="text-gray-600 text-xs">HANDOFF.md + ACTIVE_SESSION + machine hostname tracking. No community approach handles multi-machine, multi-session continuity at this level.</p>
+          </div>
+          <div>
+            <p class="font-semibold text-indigo-800 mb-1">Self-Evolving Error System</p>
+            <p class="text-gray-600 text-xs">Error logs &rarr; Working Solutions &rarr; Pattern Extraction (3&times; same error = permanent rule). The config system literally grows smarter over time.</p>
+          </div>
+          <div>
+            <p class="font-semibold text-indigo-800 mb-1">Safety + Autonomy Combined</p>
+            <p class="text-gray-600 text-xs">bypassPermissions (full speed) + PreToolUse hooks (block dangerous commands). Freedom and safety aren't mutually exclusive.</p>
+          </div>
+          <div>
+            <p class="font-semibold text-indigo-800 mb-1">Auto-Scaling Planning</p>
+            <p class="text-gray-600 text-xs">Blueprint &rarr; Change Plan &rarr; ADR with explicit trigger conditions. The right level of planning applies automatically based on task complexity.</p>
+          </div>
+          <div>
+            <p class="font-semibold text-indigo-800 mb-1">8-Step Agent Pipeline</p>
+            <p class="text-gray-600 text-xs">researcher &rarr; architect &rarr; implement &rarr; tester &rarr; reviewer &rarr; bug-fixer &rarr; deployer &rarr; doc-writer. With result verification built in.</p>
+          </div>
+          <div>
+            <p class="font-semibold text-indigo-800 mb-1">Long-Session Resilience</p>
+            <p class="text-gray-600 text-xs">Context Maintenance rules: re-read TODO every 5 edits, re-read full plan on task switch, force re-read after compaction.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== REAL FLOW ==================== -->
+    <section id="realflow" class="mb-24">
+      <h2 class="text-3xl font-bold mb-2">Session Lifecycle</h2>
+      <p class="text-gray-400 mb-8">From startup to handoff &mdash; every step has config working behind the scenes</p>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="p-6 border-b border-gray-100">
+          <div class="flex items-start gap-4">
+            <div class="bg-indigo-100 text-indigo-700 rounded-lg w-10 h-10 flex items-center justify-center font-bold shrink-0">1</div>
+            <div>
+              <h4 class="font-bold">Launch Claude Code</h4>
+              <p class="text-sm text-gray-500 mt-1"><strong>SessionStart hook</strong> runs automatically: shows CWD, git branch, scans all projects for ACTIVE_SESSION locks, checks for new remote commits.</p>
+            </div>
+          </div>
+        </div>
+        <div class="p-6 border-b border-gray-100 bg-gray-50/50">
+          <div class="flex items-start gap-4">
+            <div class="bg-indigo-100 text-indigo-700 rounded-lg w-10 h-10 flex items-center justify-center font-bold shrink-0">2</div>
+            <div>
+              <h4 class="font-bold">Enter Project</h4>
+              <p class="text-sm text-gray-500 mt-1">Read <strong>HANDOFF.md</strong> (what was done last) &rarr; <strong>Blueprint</strong> (overall progress) &rarr; active <strong>Change Plan</strong> (current task). Create ACTIVE_SESSION lock.</p>
+            </div>
+          </div>
+        </div>
+        <div class="p-6 border-b border-gray-100">
+          <div class="flex items-start gap-4">
+            <div class="bg-indigo-100 text-indigo-700 rounded-lg w-10 h-10 flex items-center justify-center font-bold shrink-0">3</div>
+            <div>
+              <h4 class="font-bold">Work</h4>
+              <p class="text-sm text-gray-500 mt-1">Every Bash &rarr; <strong>block-dangerous.js</strong> scans. Every .ts edit &rarr; <strong>typecheck.js</strong> runs. Every .md write &rarr; <strong>doc-sprawl-warn.js</strong> checks.</p>
+            </div>
+          </div>
+        </div>
+        <div class="p-6 border-b border-gray-100 bg-gray-50/50">
+          <div class="flex items-start gap-4">
+            <div class="bg-indigo-100 text-indigo-700 rounded-lg w-10 h-10 flex items-center justify-center font-bold shrink-0">4</div>
+            <div>
+              <h4 class="font-bold">After Every Response</h4>
+              <p class="text-sm text-gray-500 mt-1"><strong>Stop hook</strong> triggers 8-point self-review. Catches unverified claims, forgotten file reads, missed session-end duties. Auto-corrects if issues found.</p>
+            </div>
+          </div>
+        </div>
+        <div class="p-6 border-b border-gray-100">
+          <div class="flex items-start gap-4">
+            <div class="bg-indigo-100 text-indigo-700 rounded-lg w-10 h-10 flex items-center justify-center font-bold shrink-0">5</div>
+            <div>
+              <h4 class="font-bold">During Long Sessions</h4>
+              <p class="text-sm text-gray-500 mt-1">Every 5 edits &rarr; re-read Change Plan TODO. <strong>Context Maintenance</strong> prevents drift. If compaction occurs &rarr; force re-read of all key files.</p>
+            </div>
+          </div>
+        </div>
+        <div class="p-6">
+          <div class="flex items-start gap-4">
+            <div class="bg-indigo-100 text-indigo-700 rounded-lg w-10 h-10 flex items-center justify-center font-bold shrink-0">6</div>
+            <div>
+              <h4 class="font-bold">End of Work</h4>
+              <p class="text-sm text-gray-500 mt-1">Update <strong>HANDOFF.md</strong> &rarr; delete <strong>ACTIVE_SESSION</strong> &rarr; update <strong>projects-registry.md</strong> date &rarr; git commit. Next session picks up seamlessly.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== FILE MAP ==================== -->
+    <section id="filemap" class="mb-24">
+      <h2 class="text-3xl font-bold mb-2">File Map</h2>
+      <p class="text-gray-400 mb-8">Every config file, its location, and what it does</p>
+
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <pre class="!bg-gray-50 !text-gray-700"><span class="cm">~/.claude/</span>
+&boxvr;&boxh;&boxh; <span class="k">CLAUDE.md</span>              <span class="cm">&larr; master config (225 lines, loaded every session)</span>
+&boxvr;&boxh;&boxh; <span class="k">settings.json</span>          <span class="cm">&larr; model / permissions / hooks / plugins / env vars</span>
+&boxvr;&boxh;&boxh; <span class="k">settings.local.json</span>    <span class="cm">&larr; project overrides (allowlist, env vars)</span>
+&boxvr;&boxh;&boxh; <span class="k">TOOLS.md</span>               <span class="cm">&larr; installed tools inventory</span>
+&boxvr;&boxh;&boxh; <span class="k">projects-registry.md</span>   <span class="cm">&larr; all projects index (Active / Paused / Archived)</span>
+&boxvr;&boxh;&boxh; <span class="k">README.md</span>              <span class="cm">&larr; system overview (English)</span>
+&boxvr;&boxh;&boxh; <span class="k">README.zh.md</span>           <span class="cm">&larr; system overview (Chinese)</span>
+&boxv;
+&boxvr;&boxh;&boxh; <span class="cm">rules/</span>                 <span class="cm">&larr; auto-loaded rules</span>
+&boxv;   &boxur;&boxh;&boxh; mcp-tools.md       <span class="cm">&larr; tool routing Decision Matrix (~30 lines)</span>
+&boxv;
+&boxvr;&boxh;&boxh; <span class="cm">hooks/</span>                 <span class="cm">&larr; auto-trigger scripts (6 total)</span>
+&boxv;   &boxvr;&boxh;&boxh; session-start.sh   <span class="cm">&larr; SessionStart: status + lock scan + remote check</span>
+&boxv;   &boxvr;&boxh;&boxh; session-stop-check.sh <span class="cm">&larr; Stop: session-end duties reminder</span>
+&boxv;   &boxvr;&boxh;&boxh; block-dangerous.js <span class="cm">&larr; PreToolUse: block dangerous Bash commands</span>
+&boxv;   &boxvr;&boxh;&boxh; typecheck.js       <span class="cm">&larr; PostToolUse: auto-typecheck after .ts edits</span>
+&boxv;   &boxvr;&boxh;&boxh; console-log-warn.js<span class="cm">&larr; PostToolUse: warn on leftover console.log</span>
+&boxv;   &boxur;&boxh;&boxh; doc-sprawl-warn.js <span class="cm">&larr; PostToolUse: prevent doc file sprawl</span>
+&boxv;
+&boxvr;&boxh;&boxh; <span class="cm">templates/</span>             <span class="cm">&larr; 16 templates (loaded on demand via Read)</span>
+&boxv;   &boxvr;&boxh;&boxh; blueprint.md       <span class="cm">&larr; project blueprint</span>
+&boxv;   &boxvr;&boxh;&boxh; change-plan-*.md   <span class="cm">&larr; change plan templates &times;2</span>
+&boxv;   &boxvr;&boxh;&boxh; handoff.md         <span class="cm">&larr; handoff document</span>
+&boxv;   &boxvr;&boxh;&boxh; error-log.md       <span class="cm">&larr; error log (with Working Solution)</span>
+&boxv;   &boxvr;&boxh;&boxh; adr.md             <span class="cm">&larr; architecture decision record</span>
+&boxv;   &boxvr;&boxh;&boxh; audit-report.md    <span class="cm">&larr; project audit report</span>
+&boxv;   &boxvr;&boxh;&boxh; module-readme.md   <span class="cm">&larr; per-directory README</span>
+&boxv;   &boxvr;&boxh;&boxh; project-claude.md  <span class="cm">&larr; project CLAUDE.md skeleton</span>
+&boxv;   &boxur;&boxh;&boxh; <span class="cm">nextjs/ game/ python-ml/ vanilla-web/ latex/ rapid-build/</span>
+&boxv;       &boxur;&boxh;&boxh; .claude/CLAUDE.md  <span class="cm">&larr; per-project-type CLAUDE.md template</span>
+&boxv;
+&boxvr;&boxh;&boxh; <span class="cm">commands/</span>              <span class="cm">&larr; 12 slash commands (on-demand)</span>
+&boxv;   &boxvr;&boxh;&boxh; init-project.md    <span class="cm">&larr; /init-project: scaffold new project</span>
+&boxv;   &boxvr;&boxh;&boxh; check-build.md     <span class="cm">&larr; /check-build: build + lint</span>
+&boxv;   &boxvr;&boxh;&boxh; deploy-verify.md   <span class="cm">&larr; /deploy-verify: deploy + screenshot</span>
+&boxv;   &boxvr;&boxh;&boxh; commit-pr.md       <span class="cm">&larr; /commit-pr: commit + PR</span>
+&boxv;   &boxvr;&boxh;&boxh; agent-pipeline.md  <span class="cm">&larr; /agent-pipeline: 8-step agent workflow</span>
+&boxv;   &boxvr;&boxh;&boxh; audit.md           <span class="cm">&larr; /audit: project audit</span>
+&boxv;   &boxvr;&boxh;&boxh; loop-guide.md      <span class="cm">&larr; /loop-guide: autonomous loop setup</span>
+&boxv;   &boxvr;&boxh;&boxh; nextjs.md          <span class="cm">&larr; /nextjs: Next.js project rules</span>
+&boxv;   &boxvr;&boxh;&boxh; thesis.md          <span class="cm">&larr; /thesis: thesis project rules</span>
+&boxv;   &boxur;&boxh;&boxh; web-design.md + fix-issue.md + latex.md
+&boxv;
+&boxvr;&boxh;&boxh; <span class="cm">docs/</span>                  <span class="cm">&larr; 7 Chinese topic guides</span>
+&boxv;   &boxur;&boxh;&boxh; claudemd.zh.md, hooks.zh.md, settings.zh.md, ...
+&boxv;
+&boxur;&boxh;&boxh; <span class="cm">plugins/</span>               <span class="cm">&larr; 11 plugins (2 marketplaces)</span>
+    &boxvr;&boxh;&boxh; github-dev         <span class="cm">&larr; PR / commit workflow</span>
+    &boxvr;&boxh;&boxh; websearch-tools    <span class="cm">&larr; Tavily search / research</span>
+    &boxvr;&boxh;&boxh; frontend-design    <span class="cm">&larr; UI polish (auto-trigger)</span>
+    &boxvr;&boxh;&boxh; security-guidance  <span class="cm">&larr; vulnerability scan (auto-trigger)</span>
+    &boxvr;&boxh;&boxh; ralph-loop         <span class="cm">&larr; autonomous dev loop</span>
+    &boxvr;&boxh;&boxh; code-review        <span class="cm">&larr; multi-agent parallel code review</span>
+    &boxvr;&boxh;&boxh; plugin-dev         <span class="cm">&larr; plugin development toolkit</span>
+    &boxur;&boxh;&boxh; claude-tools + general-dev + rust-analyzer-lsp + ultralytics-dev</pre>
+      </div>
+    </section>
+
+    <!-- ==================== PHILOSOPHY ==================== -->
+    <section id="philosophy" class="mb-24">
+      <h2 class="text-3xl font-bold mb-2">Design Philosophy</h2>
+      <p class="text-gray-400 mb-8">The principles behind every design decision</p>
+      <div class="grid md:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <h3 class="font-bold text-lg mb-3 text-indigo-700">Trust Files, Not Memory</h3>
+          <p class="text-gray-600 text-sm leading-relaxed">Claude's memory compacts and forgets. So all important state goes to files: HANDOFF.md, Change Plan, Blueprint. Files don't forget. During long conversations, periodically re-read to prevent drift.</p>
+        </div>
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <h3 class="font-bold text-lg mb-3 text-emerald-700">Autonomy &ne; Unsafe</h3>
+          <p class="text-gray-600 text-sm leading-relaxed">bypassPermissions lets Claude work at full speed, while hook guardrails block rm -rf, force push, DROP TABLE. Freedom and safety aren't a tradeoff &mdash; layered defense achieves both.</p>
+        </div>
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <h3 class="font-bold text-lg mb-3 text-amber-700">Right-Sized Planning</h3>
+          <p class="text-gray-600 text-sm leading-relaxed">Fixing a typo doesn't need a Blueprint. Building a new project does. Three planning layers (Blueprint &rarr; Change Plan &rarr; ADR) find the balance between "too much process" and "no process at all."</p>
+        </div>
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <h3 class="font-bold text-lg mb-3 text-purple-700">The System Evolves Itself</h3>
+          <p class="text-gray-600 text-sm leading-relaxed">Self-Management Rules let Claude auto-create new templates and rules when it spots patterns. Errors appearing 3 times become permanent prevention rules. The config system isn't static &mdash; it grows with usage.</p>
+        </div>
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <h3 class="font-bold text-lg mb-3 text-red-700">Advisory vs. Enforced</h3>
+          <p class="text-gray-600 text-sm leading-relaxed">CLAUDE.md is advisory (~80% compliance). Hooks are deterministic (100%). Critical safety rules go in hooks. Workflow guidance goes in CLAUDE.md. Use the right mechanism for the right compliance level.</p>
+        </div>
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <h3 class="font-bold text-lg mb-3 text-cyan-700">Capability-First, Not Inventory-First</h3>
+          <p class="text-gray-600 text-sm leading-relaxed">Don't ask "what tools do I have?" Ask "what does this task need?" Then find the right tool. If nothing fits, search and install one. Never limit possibilities to current inventory.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-gray-200 bg-white">
+    <div class="max-w-5xl mx-auto px-6 py-8 text-center text-sm text-gray-400">
+      <p>Built with Claude Code &mdash; the system described on this page.</p>
+      <p class="mt-1">Last updated: 2026-03-27</p>
+    </div>
+  </footer>
+
+</body>
+</html>
